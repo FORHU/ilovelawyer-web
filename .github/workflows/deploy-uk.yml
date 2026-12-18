@@ -1,0 +1,251 @@
+name: Deploy UK
+
+# FORHU/ilovelawyer-web -> the London stack (eu-west-2), which serves the apex ilovelawyer.com.
+# Modelled on deploy-uk.yml in ilovelawyer-client.
+#
+# `build` produces an image; `promote` is what touches the live box, after someone approves on the
+# `production-uk` environment. Deploying starts the container only: visitors see it once Caddy sends
+# the apex to it (step 5 below).
+#
+# The host has no SSH port and no key pair, so the deploy runs through SSM Run Command. Images are
+# built into the ap-southeast-1 registry and pulled cross-region, as the other UK services do.
+#
+# BEFORE THE FIRST RUN
+#   1. In forhu-terraform-v2/ilovelawyer-uk, add ilovelawyer-web to deploy_repositories and
+#      ecr_repository_names, then `terraform apply`. Without it the AWS login or the push fails, or
+#      the box can't pull.
+#   2. Repository variable AWS_UK_DEPLOY_ROLE_ARN, the same value ilovelawyer-client uses.
+#   3. Create the `production-uk` environment in THIS repository with Required reviewers. Do this
+#      before step 4: GitHub creates a missing environment on first use with no reviewers, and the
+#      deploy would then go straight to the live box.
+#   4. Repository variable UK_DEPLOY_ENABLED = true. Until then a merge builds and deploys nothing.
+#      (Running the workflow by hand still builds and pushes an image, without deploying.)
+#   5. To launch: check the image is running (curl -H 'Host: ilovelawyer.com'
+#      http://127.0.0.1:3004/), then point the apex vhost in /etc/caddy/Caddyfile at 3004 instead of
+#      3003. Before that, decide where the client app's other apex addresses go (/cases, password
+#      resets, invitations): this site only forwards /terms, /privacy, /refunds, /login and /signup.
+#   6. In Cloudflare, the apex must be proxied with IP geolocation on, which adds the CF-IPCountry
+#      header. Without it every visitor is treated as being in the UK.
+#
+# No build args or env file: nothing here reads a secret, and the addresses it sends visitors to
+# follow the host they're on.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag, or SHA to build (blank = the branch you ran this from)"
+        required: false
+      image_tag:
+        description: "Existing image tag to promote. Leave blank to build from ref."
+        required: false
+        default: ""
+
+env:
+  ECR_REPOSITORY: ilovelawyer-web
+  ECR_REGION: ap-southeast-1          # where the images live
+  AWS_REGION: eu-west-2               # where the UK stack runs
+  ACCOUNT_ID: "617163942417"
+  INSTANCE_ID: i-0c21e7d8c1aae968c
+  CONTAINER: ilovelawyer-web
+  # The container listens on 3005 (set in the Dockerfile) and is published on 3004. On this box
+  # 3000 is admin, 3001 api, 3002 app and 3003 client; check 3004 is still free before step 4.
+  HOST_PORT: "3004"
+  APP_PORT: "3005"
+
+jobs:
+  # ---------------------------------------------------------------- build ---
+  # No `environment:` here: a build must not consume a production approval.
+  build:
+    name: Build & Push (UK)
+    if: ${{ vars.UK_DEPLOY_ENABLED == 'true' || github.event_name == 'workflow_dispatch' }}
+    # Native arm64, to match the Graviton host. Don't cross-build under QEMU: it looks hung.
+    runs-on: ubuntu-24.04-arm
+
+    permissions:
+      id-token: write
+      contents: read
+
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      registry: ${{ steps.tag.outputs.registry }}
+
+    steps:
+      # On push there is no `ref` input, so fall back to the pushed commit.
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.sha }}
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_UK_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # The tag goes on to a command line on the live box, so a typed one is checked first.
+      - name: Resolve image tag
+        id: tag
+        env:
+          IMAGE_TAG: ${{ github.event.inputs.image_tag }}
+        run: |
+          set -euo pipefail
+          TAG="$IMAGE_TAG"
+          [ -n "$TAG" ] || TAG="uk-$(git rev-parse HEAD)"
+          [[ "$TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "::error::not an image tag"; exit 1; }
+          {
+            echo "tag=$TAG"
+            echo "registry=${ACCOUNT_ID}.dkr.ecr.${ECR_REGION}.amazonaws.com"
+          } >> "$GITHUB_OUTPUT"
+          echo "Image: ${ECR_REPOSITORY}:$TAG"
+
+      # The registry is in ap-southeast-1, so log in against that region.
+      - name: Login to Amazon ECR
+        env:
+          REGISTRY: ${{ steps.tag.outputs.registry }}
+        run: |
+          aws ecr get-login-password --region "$ECR_REGION" \
+            | docker login --username AWS --password-stdin "$REGISTRY"
+
+      - name: Set up Docker Buildx
+        if: ${{ !github.event.inputs.image_tag }}
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push Docker image
+        if: ${{ !github.event.inputs.image_tag }}
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          platforms: linux/arm64
+          provenance: false
+          tags: ${{ steps.tag.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}
+
+      - name: Summary
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          {
+            echo "### UK image ready"
+            echo
+            echo "    $TAG"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ------------------------------------------------------------------ gate ---
+  # Exists only to carry the approval click. `production-uk` holds no secrets and no variables,
+  # just Required reviewers.
+  gate:
+    name: Awaiting approval (UK)
+    needs: build
+    if: ${{ vars.UK_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    environment: production-uk
+    steps:
+      - name: Approved
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: echo "Promoting $TAG to the UK stack."
+
+  # --------------------------------------------------------------- promote ---
+  promote:
+    name: Promote to production (UK)
+    needs: [build, gate]
+    runs-on: ubuntu-latest
+
+    # One deploy of this repository at a time.
+    concurrency:
+      group: ilovelawyer-web-uk-deploy
+      cancel-in-progress: false
+
+    permissions:
+      id-token: write
+      contents: read
+
+    # Deliberately no checkout: this job must be incapable of building. It deploys the exact bytes
+    # `build` pushed.
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_UK_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Fail here rather than halfway through: a missing tag would otherwise be found only after
+      # the running container had been removed.
+      - name: Verify the image exists
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          aws ecr describe-images \
+            --region "$ECR_REGION" \
+            --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag="$TAG" \
+            --query 'imageDetails[0].[imageTags[0],imagePushedAt]' --output text \
+            || { echo "::error::no such tag in ECR: $TAG"; exit 1; }
+
+      - name: Deploy via SSM
+        id: send
+        env:
+          REGISTRY: ${{ needs.build.outputs.registry }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          IMAGE="${REGISTRY}/${ECR_REPOSITORY}:${TAG}"
+
+          # `docker image prune -af` runs BEFORE the pull so tagged images don't fill the disk;
+          # everything it drops is re-pullable, so a rollback is another pull. The last command
+          # waits for the new container to answer, so a broken image fails the run.
+          COMMANDS=(
+            "set -euo pipefail"
+            "aws ecr get-login-password --region ${ECR_REGION} | docker login --username AWS --password-stdin ${REGISTRY}"
+            "docker container prune -f || true"
+            "docker image prune -af || true"
+            "docker pull --platform linux/arm64 ${IMAGE}"
+            "docker rm -f ${CONTAINER} 2>/dev/null || true"
+            "docker run -d --name ${CONTAINER} --restart unless-stopped --platform linux/arm64 -p 127.0.0.1:${HOST_PORT}:${APP_PORT} ${IMAGE}"
+            "curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors --output /dev/null -H 'Host: ilovelawyer.com' http://127.0.0.1:${HOST_PORT}/"
+          )
+
+          # jq builds the JSON, so a quote inside any command cannot break it.
+          PARAMS=$(printf '%s\n' "${COMMANDS[@]}" | jq -R . | jq -sc '{commands: .}')
+
+          CMD_ID=$(aws ssm send-command \
+            --region "$AWS_REGION" \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy ${CONTAINER} ${TAG}" \
+            --timeout-seconds 900 \
+            --parameters "$PARAMS" \
+            --query Command.CommandId --output text)
+
+          echo "command_id=$CMD_ID" >> "$GITHUB_OUTPUT"
+          echo "SSM command: $CMD_ID"
+
+      - name: Wait for the deploy
+        env:
+          CMD_ID: ${{ steps.send.outputs.command_id }}
+        run: |
+          set -uo pipefail
+          STATUS=Pending
+          for _ in $(seq 1 90); do
+            STATUS=$(aws ssm get-command-invocation \
+              --region "$AWS_REGION" \
+              --command-id "$CMD_ID" \
+              --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            echo "status: $STATUS"
+            case "$STATUS" in Success|Failed|Cancelled|TimedOut) break ;; esac
+            sleep 10
+          done
+
+          aws ssm get-command-invocation \
+            --region "$AWS_REGION" \
+            --command-id "$CMD_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text
+
+          [ "$STATUS" = "Success" ] || { echo "::error::deploy $STATUS"; exit 1; }

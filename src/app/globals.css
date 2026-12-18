@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/* The page's own look is in components/gateway/gateway.css; these are the base rules under it. */
+html {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+}
+
+.site {
+  min-height: 100svh;
+  overflow-x: clip;
+}
+.site a {
+  color: inherit;
+  text-decoration: none;
+}
+.site a:not([data-btn]):hover {
+  opacity: 0.62;
+}
+.site :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+/* Korean breaks between words, not inside them. */
+.site :lang(ko) {
+  word-break: keep-all;
+}
+
+button {
+  cursor: pointer;
+}
+
+/* Phone rules: 44px tap targets and 16px inputs (prevents iOS zoom). */
+@media (max-width: 767px) {
+  input,
+  textarea {
+    font-size: 16px !important;
+  }
+  button:not([data-no-tap]) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site *,
+  .site *::before,
+  .site *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

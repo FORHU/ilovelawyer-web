@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+.next
+coverage
+# Local settings stay out of the image.
+.env
+.env.*
+*.pem
+*.log
+next-env.d.ts
+*.tsbuildinfo
+Dockerfile
+.dockerignore
