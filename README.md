@@ -67,6 +67,11 @@ CI (`.github/workflows/ci.yml`) lints, type-checks, tests and builds every pull 
 `main`. `.github/workflows/deploy-uk.yml` deploys to the UK stack that serves ilovelawyer.com, after
 an approval. It is switched off until the steps at the top of that file are done.
 
+`.github/workflows/deploy-dev.yml` deploys every push to `main` to the shared dev host, and
+`.github/workflows/deploy-production.yml` deploys every push to `production` to the ilovelawyer
+production host, both through SSM as ilovelawyer-client does. The one setting is `API_URL`, a variable
+in the `staging` and `production` environments. The steps at the top of each file come first.
+
 To try the image locally:
 
     docker build -t ilovelawyer-web .
