@@ -5,9 +5,12 @@ import { GATEWAY_LINKS, type GatewayCopy } from "@/lib/marketing/gateway";
 import { TENANT_CODES, type TenantCode } from "@/lib/tenant/client-tenant";
 
 /** `country` is the one the page's links lead to; the buttons change it, and the
- * page's language with it (/go/country). */
-export function GatewayFooter({ copy, country }: { copy: GatewayCopy; country: TenantCode }) {
+ * page's language with it (/go/country). Off the landing page (the legal pages), `returnTo` is
+ * that page: the product links go back to the landing page's cards and the buttons come back here. */
+export function GatewayFooter({ copy, country, returnTo }: { copy: GatewayCopy; country: TenantCode; returnTo?: string }) {
   const { footer, nav } = copy;
+  const products = returnTo ? "/#products" : "#products";
+  const motion = (card: string) => (returnTo ? {} : { "data-pr": card, "data-go": "products" });
   return (
     <>
       <footer className="f2">
@@ -23,8 +26,8 @@ export function GatewayFooter({ copy, country }: { copy: GatewayCopy; country: T
             </div>
             <div>
               <h4>{footer.product}</h4>
-              <a href="#products" data-pr="0" data-go="products">{nav.people}</a>
-              <a href="#products" data-pr="2" data-go="products">{nav.lawyers}</a>
+              <a href={products} {...motion("0")}>{nav.people}</a>
+              <a href={products} {...motion("2")}>{nav.lawyers}</a>
               <a href={GATEWAY_LINKS.demo}>{footer.demo}</a>
             </div>
             <div>
@@ -39,6 +42,7 @@ export function GatewayFooter({ copy, country }: { copy: GatewayCopy; country: T
             </div>
           </div>
           <form className="country" id="country" method="post" action="/go/country">
+            {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
             <span>{footer.country}</span>
             {TENANT_CODES.map((code) => (
               <button key={code} type="submit" name="site" value={code} aria-pressed={code === country}>

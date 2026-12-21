@@ -37,9 +37,16 @@ describe("/go", () => {
   });
 
   it("sends the pages this site doesn't have to the country's site", async () => {
-    for (const [to, path] of [["terms", "/terms"], ["privacy", "/privacy"], ["refunds", "/refunds"], ["support", "/cases?support=open"]]) {
+    for (const [to, path] of [["signup", "/signup"], ["login", "/login"], ["support", "/cases?support=open"]]) {
       const res = await GET(request(`/go/people?to=${to}`, { country: "GB" }), params("people"));
       expect(res.headers.get("location")).toBe(`http://uk-client.ilovelawyer.localhost:3004${path}`);
+    }
+  });
+
+  it("no longer sends the legal pages away: this site has them", async () => {
+    for (const to of ["terms", "privacy", "refunds"]) {
+      const res = await GET(request(`/go/people?to=${to}`, { country: "GB" }), params("people"));
+      expect(res.headers.get("location")).toBe("http://uk-client.ilovelawyer.localhost:3004/");
     }
   });
 

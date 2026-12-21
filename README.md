@@ -17,6 +17,17 @@ The links lead to the client app on port 3004 and the lawyer apps on port 3002.
 `DEV_GEO_COUNTRY=PH` (or `KR`, `GB`) in `.env` stands in for the visitor's country in development.
 `NEXT_PUBLIC_LAWYER_APP_URL_UK`, `_PH` and `_KR` change the local lawyer app addresses.
 
+## Legal pages
+
+`/terms`, `/privacy` and `/refunds` are served here, not redirected to a country's client site. They
+show the visitor's country's version (the same pick as the landing page's links; `?country=uk|ph|kr`
+names one) and are not indexed. The wording in `src/lib/legal` is copied from ilovelawyer-client:
+run `pnpm check:legal` (with a checkout at `../ilovelawyer-client`, or pass its path) to see whether
+either side has changed. Korea's privacy page adds an AI overseas-transfer notice fetched from
+ilovelawyer-api (`API_URL`, e.g. `https://api.ilovelawyer.com`; locally it defaults to
+`http://localhost:3001`). Without `API_URL` in production, or if the API is down, the page shows
+its own text without the notice.
+
 ## The page
 
 The design is a prototype's markup kept as it was written: `components/gateway/markup.ts` (English
