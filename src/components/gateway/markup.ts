@@ -17,7 +17,7 @@ export const GATEWAY_MAIN = `
         <span class="ask-ph" id="askPh" aria-hidden="true"><span id="askTxt"></span><i></i></span>
         <button type="submit" aria-label="Get started"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
-      <a class="hlaw" href="#products" data-pr="2" data-go="products"><span class="bi">⚖</span>Are you a lawyer? <u>See the Legal Terminal</u> →</a>
+      <a class="hlaw" href="/go/lawyers"><span class="bi">⚖</span>Are you a lawyer? <u>See the Legal Terminal</u> →</a>
     </div>
     <div class="wrap glass-stage" aria-hidden="true">
       <div class="g g-chat" id="cChat" data-speed=".10">

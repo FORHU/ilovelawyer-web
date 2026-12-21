@@ -6,11 +6,9 @@ import { TENANT_CODES, type TenantCode } from "@/lib/tenant/client-tenant";
 
 /** `country` is the one the page's links lead to; the buttons change it, and the
  * page's language with it (/go/country). Off the landing page (the legal pages), `returnTo` is
- * that page: the product links go back to the landing page's cards and the buttons come back here. */
+ * that page: the buttons come back here. */
 export function GatewayFooter({ copy, country, returnTo }: { copy: GatewayCopy; country: TenantCode; returnTo?: string }) {
   const { footer, nav } = copy;
-  const products = returnTo ? "/#products" : "#products";
-  const motion = (card: string) => (returnTo ? {} : { "data-pr": card, "data-go": "products" });
   return (
     <>
       <footer className="f2">
@@ -26,8 +24,8 @@ export function GatewayFooter({ copy, country, returnTo }: { copy: GatewayCopy; 
             </div>
             <div>
               <h4>{footer.product}</h4>
-              <a href={products} {...motion("0")}>{nav.people}</a>
-              <a href={products} {...motion("2")}>{nav.lawyers}</a>
+              <a href={GATEWAY_LINKS.people}>{nav.people}</a>
+              <a href={GATEWAY_LINKS.lawyers}>{nav.lawyers}</a>
               <a href={GATEWAY_LINKS.demo}>{footer.demo}</a>
             </div>
             <div>

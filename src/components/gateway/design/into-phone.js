@@ -451,7 +451,7 @@ function startProductsPop(rt, p) {
   rt.later(chk, 400);
 }
 
-// ---- links that ask for the products ("Get started", the header's For people / For lawyers) ----
+// ---- links that ask for the products ("Get started") ----
 // They open the card they name and have the stepper take the page to the products stop.
 function startProductsLinks(rt, S) {
   const off = stacked;
