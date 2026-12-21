@@ -8,16 +8,6 @@ const signInOf = (nav: GatewayCopy["nav"]) => [
   { label: nav.signInLawyer, href: GATEWAY_LINKS.signInLawyer },
 ];
 
-/** "For people" and "For lawyers" glide to the product cards and open that one (design/into-phone.js);
- * without the script they are plain links to the cards' section. */
-function ProductLink({ card, children }: { card: 0 | 2; children: string }) {
-  return (
-    <a href="#products" data-pr={card} data-go="products">
-      {children}
-    </a>
-  );
-}
-
 /** See-through over the hero; the page's script turns it solid once scrolled past. */
 export function GatewayHeader({ copy, lang }: { copy: GatewayCopy; lang: Lang }) {
   const { nav } = copy;
@@ -33,8 +23,8 @@ export function GatewayHeader({ copy, lang }: { copy: GatewayCopy; lang: Lang })
           </span>
         </a>
         <nav>
-          <ProductLink card={0}>{nav.people}</ProductLink>
-          <ProductLink card={2}>{nav.lawyers}</ProductLink>
+          <a href={GATEWAY_LINKS.people}>{nav.people}</a>
+          <a href={GATEWAY_LINKS.lawyers}>{nav.lawyers}</a>
         </nav>
         <div className="cta">
           <LanguageSwitch lang={lang} />
@@ -52,8 +42,8 @@ export function GatewayHeader({ copy, lang }: { copy: GatewayCopy; lang: Lang })
               <Icon name="menu" />
             </summary>
             <div className="menu-panel">
-              <ProductLink card={0}>{nav.people}</ProductLink>
-              <ProductLink card={2}>{nav.lawyers}</ProductLink>
+              <a href={GATEWAY_LINKS.people}>{nav.people}</a>
+              <a href={GATEWAY_LINKS.lawyers}>{nav.lawyers}</a>
               {signIn.map((l) => (
                 <a key={l.href} href={l.href}>{l.label}</a>
               ))}
