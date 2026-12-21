@@ -14,9 +14,9 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // Pages this site doesn't have, which the footer, old links and Google's consent screen point
-      // at: they're on the visitor's country's client site.
-      { source: "/:page(terms|privacy|refunds|login|signup)", destination: "/go/people?to=:page", permanent: false },
+      // Sign-in and sign-up aren't on this site: they're on the visitor's country's client site.
+      // (Terms, privacy and refunds are: app/terms, app/privacy and app/refunds.)
+      { source: "/:page(login|signup)", destination: "/go/people?to=:page", permanent: false },
       // The link in the support team's reply emails.
       { source: "/", has: [{ type: "query", key: "support", value: "open" }], destination: "/go/people?to=support", permanent: false },
     ];

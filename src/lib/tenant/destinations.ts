@@ -18,9 +18,6 @@ const PAGES: Record<Audience, Record<string, (site: TenantCode) => string>> = {
   people: {
     signup: () => "/signup",
     login: () => "/login",
-    terms: () => "/terms",
-    privacy: () => "/privacy",
-    refunds: () => "/refunds",
     support: () => "/cases?support=open",
   },
   lawyers: {
