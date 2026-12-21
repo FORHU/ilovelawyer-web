@@ -1,0 +1,218 @@
+name: Deploy Production
+
+# FORHU/ilovelawyer-web → the ilovelawyer production host,
+# i-0a9a91eafe89b59bb (54.254.111.215), beside api, app, admin and client.
+# Modelled on deploy-production.yml in ilovelawyer-client.
+#
+# The production counterpart of deploy-dev.yml, which deploys the same image to
+# the shared dev host. The divergences, as in ilovelawyer-client:
+#   - Tracks the `production` branch, not main. Promotion is a merge from main
+#     into production.
+#   - Its own host, so the container is `ilovelawyer-web` with no -dev suffix.
+#   - Image tags carry no prefix (dev uses dev-, deploy-uk.yml uses uk-).
+#   - MERGED_ENV lives under /opt/ilovelawyer, not /opt/forhu-dev, which does
+#     not exist on this host.
+#
+# WHICH BOX SERVES ilovelawyer.com
+#   deploy-uk.yml deploys this same site to the London stack, and both it and
+#   ilovelawyer-client's deploy-uk.yml say the apex's DNS points at the London
+#   ALB. Until the apex (and www) point at 54.254.111.215 instead, this
+#   deploys a container nothing routes to. Decide which box is production for
+#   the apex before relying on either.
+#
+# BEFORE THE FIRST RUN
+#   1. A `production` branch in this repository, and the `production`
+#      environment with a deployment-branch rule that permits only it. That rule
+#      is what holds the line: `forhu-deploy` has no `ref` condition.
+#   2. Optional variable API_URL in the `production` environment:
+#        https://api.ilovelawyer.com (as ilovelawyer-client's NEXT_PUBLIC_API_URL)
+#      Without it /privacy shows Korea's page without the AI overseas-transfer
+#      notice, so the deploy warns rather than fails.
+#   3. Repository variable AWS_DEV_DEPLOY_ROLE_ARN =
+#        arn:aws:iam::617163942417:role/forhu-deploy
+#      That role is already allowed ssm:SendCommand to this instance (the client
+#      deploys there). It must also be allowed to write ENV_PARAM, and the
+#      host's instance role to read it.
+#   4. HOST_PORT 4037: 4033 app, 4034 api, 4035 admin and 4036 client are
+#      taken on this box. Check it is still free.
+#   5. A Caddy vhost on the box: ilovelawyer.com (and www) -> 127.0.0.1:4037,
+#      and DNS for them -> 54.254.111.215, grey-clouded until Caddy has
+#      finished HTTP-01. Cloudflare's IP geolocation must stay on, which adds
+#      the CF-IPCountry header; without it every visitor counts as UK.
+
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+    inputs:
+      ref:
+        # No default: blank falls back to github.ref_name.
+        description: "Branch, tag or SHA to deploy (blank = the branch you ran this from)"
+        required: false
+
+# Shared with the other ilovelawyer production workflows: they deploy to the
+# same host, and the same `docker image prune -af` would pull the rug from under
+# a build running beside it.
+concurrency:
+  group: ilovelawyer-prod
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-southeast-1
+  ACCOUNT_ID: "617163942417"
+  INSTANCE_ID: i-0a9a91eafe89b59bb
+  ECR_REPOSITORY: ilovelawyer-web
+  CONTAINER: ilovelawyer-web
+  NETWORK: ilovelawyer-prod
+  HOST_PORT: "4037"
+  APP_PORT: "3005"
+  ENV_PARAM: /forhu-dev/ilovelawyer-prod-web/env
+  MERGED_ENV: /opt/ilovelawyer/ilovelawyer-web.env
+
+jobs:
+  deploy:
+    name: Build and deploy (ilovelawyer web production)
+    # Native arm64: the host is Graviton. Do not cross-build under QEMU.
+    runs-on: ubuntu-24.04-arm
+    environment: production
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref_name }}
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEV_DEPLOY_ROLE_ARN || 'arn:aws:iam::617163942417:role/forhu-deploy' }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Resolve image tag
+        id: tag
+        run: |
+          # No prefix: this is the production tag in the shared ECR repository.
+          echo "tag=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "registry=${{ env.ACCOUNT_ID }}.dkr.ecr.${{ env.AWS_REGION }}.amazonaws.com" >> "$GITHUB_OUTPUT"
+
+      - name: Login to Amazon ECR
+        run: |
+          aws ecr get-login-password --region "${{ env.AWS_REGION }}" \
+            | docker login --username AWS --password-stdin "${{ steps.tag.outputs.registry }}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # No build-args and no env file: the addresses follow the host the
+      # visitor is on, so one image serves any environment.
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          platforms: linux/arm64
+          provenance: false
+          tags: ${{ steps.tag.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}
+
+      - name: Publish project env to Parameter Store
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          if [ -z "${API_URL:-}" ]; then
+            echo "::warning::API_URL is not set: /privacy will show Korea's page without the AI overseas-transfer notice. Add it as a 'production' environment variable."
+          fi
+
+          # A dev URL reaching production is not a build failure, so nothing else
+          # would catch it.
+          case "${API_URL:-}" in
+            *-dev.ilovelawyer.com*|*localhost*)
+              echo "::error::API_URL in the 'production' environment is a dev or localhost URL."
+              exit 1 ;;
+          esac
+
+          # PORT/HOSTNAME come from the Dockerfile.
+          {
+            printf 'NODE_ENV=production\n'
+            for name in API_URL; do
+              if [ -n "${!name:-}" ]; then printf '%s=%s\n' "$name" "${!name}"; fi
+            done
+          } > env.tmp
+
+          aws ssm put-parameter \
+            --name "${{ env.ENV_PARAM }}" \
+            --type SecureString --overwrite \
+            --value "file://env.tmp" \
+            --region "${{ env.AWS_REGION }}" > /dev/null
+          rm -f env.tmp
+
+      - name: Deploy via SSM
+        id: send
+        env:
+          REGISTRY: ${{ steps.tag.outputs.registry }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          IMAGE="${REGISTRY}/${{ env.ECR_REPOSITORY }}:${TAG}"
+
+          # mkdir -p before the redirect: on a host that has never run this, the
+          # directory may not exist. The last command waits for the new container
+          # to answer on the host (not via DNS), so a broken image fails the run.
+          COMMANDS=(
+            "set -euo pipefail"
+            "mkdir -p $(dirname ${{ env.MERGED_ENV }})"
+            "aws ssm get-parameter --name ${{ env.ENV_PARAM }} --with-decryption --region ${{ env.AWS_REGION }} --query Parameter.Value --output text > ${{ env.MERGED_ENV }}"
+            "chmod 600 ${{ env.MERGED_ENV }}"
+            "aws ecr get-login-password --region ${{ env.AWS_REGION }} | docker login --username AWS --password-stdin ${REGISTRY}"
+            "docker container prune -f || true"
+            "docker image prune -af || true"
+            "docker pull --platform linux/arm64 ${IMAGE}"
+            "docker rm -f ${{ env.CONTAINER }} 2>/dev/null || true"
+            "docker run -d --name ${{ env.CONTAINER }} --restart unless-stopped --platform linux/arm64 --network ${{ env.NETWORK }} --env-file ${{ env.MERGED_ENV }} -p 127.0.0.1:${{ env.HOST_PORT }}:${{ env.APP_PORT }} ${IMAGE}"
+            "curl --fail --silent --show-error --retry 20 --retry-delay 2 --retry-all-errors --output /dev/null -H 'Host: ilovelawyer.com' http://127.0.0.1:${{ env.HOST_PORT }}/"
+          )
+
+          # jq builds the JSON, so a quote inside any command cannot break it.
+          PARAMS=$(printf '%s\n' "${COMMANDS[@]}" | jq -R . | jq -sc '{commands: .}')
+
+          CMD_ID=$(aws ssm send-command \
+            --region "${{ env.AWS_REGION }}" \
+            --instance-ids "${{ env.INSTANCE_ID }}" \
+            --document-name AWS-RunShellScript \
+            --comment "deploy ${{ env.CONTAINER }} ${TAG}" \
+            --timeout-seconds 900 \
+            --parameters "${PARAMS}" \
+            --query Command.CommandId --output text)
+
+          echo "command_id=$CMD_ID" >> "$GITHUB_OUTPUT"
+          echo "SSM command: $CMD_ID"
+
+      - name: Wait for the deploy
+        run: |
+          set -uo pipefail
+          STATUS=Pending
+          for i in $(seq 1 90); do
+            STATUS=$(aws ssm get-command-invocation \
+              --region "${{ env.AWS_REGION }}" \
+              --command-id "${{ steps.send.outputs.command_id }}" \
+              --instance-id "${{ env.INSTANCE_ID }}" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            echo "status: $STATUS"
+            case "$STATUS" in Success|Failed|Cancelled|TimedOut) break ;; esac
+            sleep 10
+          done
+
+          aws ssm get-command-invocation \
+            --region "${{ env.AWS_REGION }}" \
+            --command-id "${{ steps.send.outputs.command_id }}" \
+            --instance-id "${{ env.INSTANCE_ID }}" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text
+
+          [ "$STATUS" = "Success" ] || { echo "::error::deploy $STATUS"; exit 1; }
