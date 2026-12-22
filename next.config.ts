@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   // Lets the dev server be opened at ilovelawyer.localhost (no hosts-file entry needed). Dev only.
   allowedDevOrigins: ["ilovelawyer.localhost", "client-local.ilovelawyer.com"],
   cacheComponents: true,
+  // Metadata in <head> for every visitor, not streamed into <body>: Lighthouse only reads <head>
+  // and reported "no meta description". shortcut: costs some TTFB; drop it if speed matters more.
+  htmlLimitedBots: /.*/,
   partialPrefetching: true,
   experimental: {
     // The page depends on who is asking, so only validate segments that opt in.

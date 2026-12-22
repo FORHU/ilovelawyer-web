@@ -64,6 +64,25 @@ function refundsFor(site: TenantCode, lang: Lang): LegalPageCopy {
   return lang === "en" ? { ...REFUNDS_KR.en, sections: REFUNDS_SECTIONS_KR_EN } : { ...REFUNDS_KR.ko, sections: REFUNDS_SECTIONS_KO };
 }
 
+/** Added to every privacy page on this site, which loads Umami's visit counter. Not part of the
+ * country sites' own text (pnpm check:legal does not cover this file), so it is worded for this site only. */
+const ANALYTICS_SECTION: Record<"en" | "ko", LegalSection> = {
+  en: {
+    title: "Visit statistics on ilovelawyer.com",
+    blocks: [
+      "This website, ilovelawyer.com, uses Umami (Umami Cloud, which stores its analytics data in the European Union) to count visits: which pages are viewed, which site a visit came from, your approximate location (country, region and city), device and browser type, and which links are clicked. Your IP address is used briefly to work out that location and, together with your browser details, to make a scrambled visitor ID that lets us count unique visitors. The IP address itself is not kept in the statistics. Umami sets no cookies and does not follow you across other websites. It is used only to see how the page is used and to improve it.",
+      "This applies to ilovelawyer.com only. The country sites you reach from here are covered by their own notice above.",
+    ],
+  },
+  ko: {
+    title: "ilovelawyer.com 방문 통계",
+    blocks: [
+      "이 웹사이트(ilovelawyer.com)는 방문 수를 집계하기 위해 Umami(Umami Cloud, 분석 데이터는 유럽연합에 저장됩니다)를 사용합니다. 어떤 페이지를 보았는지, 어떤 사이트에서 방문했는지, 대략적인 위치(국가, 지역, 도시), 기기와 브라우저 종류, 어떤 링크를 클릭했는지를 집계합니다. IP 주소는 위치를 파악하고, 브라우저 정보와 함께 방문자 수를 세기 위한 암호화된 방문자 ID를 만드는 데 잠시 사용됩니다. IP 주소 자체는 통계에 보관되지 않습니다. Umami는 쿠키를 설정하지 않으며 다른 웹사이트에서 방문자를 추적하지 않습니다. 페이지 이용 현황을 파악하고 개선하는 목적으로만 사용합니다.",
+      "이 내용은 ilovelawyer.com에만 적용됩니다. 여기에서 이동하는 각 국가 사이트에는 위의 해당 고지가 적용됩니다.",
+    ],
+  },
+};
+
 /** The page's text for `site` in `lang`. `krAiNotice` is the Korean AI-transfer notice, when the
  * API gave one. */
 export function legalPage(doc: LegalDoc, site: TenantCode, lang: Lang, krAiNotice?: KrAiTransferNotice | null): LegalPageCopy {
@@ -79,7 +98,7 @@ export function legalPage(doc: LegalDoc, site: TenantCode, lang: Lang, krAiNotic
   }
   if (doc === "privacy") {
     const { title, updated, description, sections } = privacyFor(site, language, krAiNotice);
-    return { title, updated, description, sections };
+    return { title, updated, description, sections: [...sections, ANALYTICS_SECTION[language === "ko" ? "ko" : "en"]] };
   }
   return refundsFor(site, language);
 }
