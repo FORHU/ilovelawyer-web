@@ -1436,5 +1436,3 @@ html:has(.gw), html:has(.gw) body { background-color:#141210!important }
   .gw .notice { animation: gw-rise .35s cubic-bezier(.2, .8, .2, 1); }
 }
 
-/* the page steps by itself; only the product cards pan, and only sideways */
-.gw .prx .pr-row { touch-action: pan-x }

@@ -245,6 +245,10 @@ function startPhoneFlow(rt, sec, S) {
   };
   // The hero's own photo prints are lifted out (styled copies at the same spot) and follow the scroll into the phone.
   let clones = null;
+  // They hang off the hero's right edge at first, which must not make the page wider.
+  const layer = document.createElement("div");
+  layer.style.cssText = "position:absolute;left:0;top:0;width:100%;height:0;overflow-x:clip;overflow-y:visible;pointer-events:none";
+  rt.add(layer, document.body);
   const copyStyle = (a, b) => {
     const cs = getComputedStyle(a);
     for (const p of cs) b.style.setProperty(p, cs.getPropertyValue(p));
@@ -262,7 +266,7 @@ function startPhoneFlow(rt, sec, S) {
       const w = pr.offsetWidth, h = pr.offsetHeight, ps = getComputedStyle(pr);
       const tail = `${ps.rotate && ps.rotate !== "none" ? `rotate(${ps.rotate})` : ""} ${ps.scale && ps.scale !== "none" ? `scale(${ps.scale})` : ""} ${ps.transform && ps.transform !== "none" ? ps.transform : ""}`;
       Object.entries({ position: "absolute", left: cx / z - w / 2 + "px", top: cy / z - h / 2 + "px", right: "auto", bottom: "auto", margin: "0", zoom: z, "z-index": 63 - k, translate: "none", rotate: "none", scale: "none", "transform-origin": "50% 50%", transition: "none", animation: "none", "pointer-events": "none", visibility: "visible", opacity: "1", "will-change": "transform,opacity" }).forEach(([a, val]) => c.style.setProperty(a, val, "important"));
-      rt.add(c, document.body);
+      layer.appendChild(c);
       return { c, dx: (tx - cx) / z, dy: (ty - cy) / z, tail };
     });
     src.style.visibility = "hidden";
@@ -294,7 +298,6 @@ function startPhoneFlow(rt, sec, S) {
     S.read = 0;
     S.head = 0;
     S.ipvFrame && S.ipvFrame();
-    kill();
   };
   rt.onStop(() => { sec.classList.remove("hd"); kill(); });
   const check = () => {
@@ -312,7 +315,12 @@ function startPhoneFlow(rt, sec, S) {
     else if (b.top > innerHeight && (S.read > 0 || playing) && y > 6) reset(); // scrolled back up past the phone
   };
   rt.on(window, "scroll", check, { passive: true });
-  rt.on(window, "resize", check);
+  // The prints' way was measured at the old width. A height change is only the browser's own bar.
+  let width = innerWidth;
+  rt.on(window, "resize", () => {
+    if (innerWidth !== width) { width = innerWidth; kill(); }
+    check();
+  });
   rt.later(check, 400);
 }
 
