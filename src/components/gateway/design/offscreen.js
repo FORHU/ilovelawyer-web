@@ -1,10 +1,10 @@
 // The page's infinite animations (the orbs, the rings, the monitors' glow, the blinking cursor) run
 // all the time, in sections nobody is looking at as well, and each one costs a frame's worth of work
-// while the phone zooms and the cards are dealt. This pauses the ones in a section that is off screen
+// while the cards fly into the phone. This pauses the ones in a section that is off screen
 // or hidden and lets them go again when it comes back.
 
 /** The parts of the page whose animations are paused while they can't be seen. */
-const PARTS = "#ipv, #cz, #products .pr-card, #intoPhone .ip-stage";
+const PARTS = "#ipv, #products .pr-card, #intoPhone .ip-stage";
 
 const endless = (a) => {
   try {
@@ -44,14 +44,14 @@ export function startOffscreenPause(rt) {
     }
   };
 
-  // At most a few times a second: the zoom rewrites styles every frame, and this need not follow it.
+  // At most a few times a second: the scroll-linked parts rewrite styles every frame, and this need not follow it.
   let queued = 0;
   const soon = () => {
     if (!queued) queued = rt.later(() => { queued = 0; update(); }, 160);
   };
   rt.on(window, "scroll", soon, { passive: true });
   rt.on(window, "resize", soon);
-  // the zoom hides and shows its layers by style, which no scroll event reports
+  // the cards and the phone hide and show their layers by style, which no scroll event reports
   new rt.observers.MutationObserver(soon).observe(rt.root, { subtree: true, attributes: true, attributeFilter: ["style"] });
   rt.later(update, 600);
   rt.onStop(() => paused.forEach((list) => list.forEach((a) => a.play())));
