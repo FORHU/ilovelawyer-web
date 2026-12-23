@@ -1,12 +1,23 @@
 import type { Metadata } from "next";
 import { GatewayLanding } from "@/components/gateway/gateway-landing";
 import { GATEWAY_COPY } from "@/lib/marketing/gateway";
-import { pageSeo, requestHost } from "@/lib/seo";
+import { SOCIAL_LINKS } from "@/lib/marketing/social";
+import { ORIGIN, pageSeo, requestHost } from "@/lib/seo";
 import { pickGatewayLang } from "@/lib/tenant/gateway-language";
 import { isTenantCode } from "@/lib/tenant/client-tenant";
 import { isUnsupportedCountry, pickSite } from "@/lib/tenant/geo";
 import { PLACE_OUTSIDE } from "@/lib/tenant/place";
 import { visitorSignals } from "@/lib/tenant/visitor";
+
+/** Tells search engines who is behind the site and which social profiles are its own. */
+const ORGANIZATION = JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "ilovelawyer",
+  url: `${ORIGIN}/`,
+  logo: `${ORIGIN}/brand/mark-light.png`,
+  sameAs: SOCIAL_LINKS.map((l) => l.href),
+});
 
 /** The country the page's links lead to, and the language to show. */
 async function visitor() {
@@ -37,5 +48,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
-  return <GatewayLanding {...await visitor()} />;
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ORGANIZATION }} />
+      <GatewayLanding {...await visitor()} />
+    </>
+  );
 }

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import Script from "next/script";
 import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 import "./globals.css";
 
@@ -45,7 +46,8 @@ const caslonItalic = localFont({
 
 export const metadata: Metadata = {
   title: "ilovelawyer",
-  icons: { icon: "/brand/mark-light.png" },
+  // Padded copy of mark-light.png: Google crops favicons to a circle, which cut off the mark's corners.
+  icons: { icon: "/brand/mark-favicon.png" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
@@ -58,6 +60,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <div className="site">
           <Suspense fallback={null}>{children}</Suspense>
         </div>
+        {/* Umami visit statistics. data-domains keeps dev, preview and local hosts out of the numbers. */}
+        <Script
+          src="https://cloud.umami.is/script.js"
+          data-website-id="1dd197f4-95f3-4ea8-bff0-485922f56991"
+          data-domains="ilovelawyer.com,www.ilovelawyer.com"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );
