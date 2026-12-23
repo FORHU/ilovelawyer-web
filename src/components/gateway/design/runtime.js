@@ -31,10 +31,9 @@ export function createRuntime(root, t) {
     signal: abort.signal,
     observers: { IntersectionObserver: track(IntersectionObserver), MutationObserver: track(MutationObserver), ResizeObserver: track(ResizeObserver) },
     /**
-     * Hands between the scripts: how far the phone has read (read, head), the functions that redraw the
-     * scroll-linked parts for the current scroll position (flyFrame, zoomFrame, ipvFrame; the stepper
-     * calls them in the same frame it scrolls), prTo (shows a product card) and stepTo (the stepper's
-     * "go to this stop").
+     * Hands between the scripts: how far the phone has read (read, head), the function that redraws
+     * the reading for the current scroll position (ipvFrame, and flyFrame for the cards' flight),
+     * prTo (shows a product card) and stepTo (smooth scroll to a position).
      */
     shared: {
       read: 0,
@@ -42,9 +41,8 @@ export function createRuntime(root, t) {
       readMs: 3900,
       ipvFrame: /** @type {null | (() => void)} */ (null),
       flyFrame: /** @type {null | (() => void)} */ (null),
-      zoomFrame: /** @type {null | (() => void)} */ (null),
       prTo: /** @type {null | ((i: number) => void)} */ (null),
-      stepTo: /** @type {null | ((target: string | number) => void)} */ (null),
+      stepTo: /** @type {null | ((y: number) => void)} */ (null),
     },
     on(target, type, handler, options) {
       target.addEventListener(type, handler, { ...(typeof options === "object" ? options : { capture: options }), signal: abort.signal });

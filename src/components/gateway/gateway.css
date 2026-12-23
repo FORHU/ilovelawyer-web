@@ -269,6 +269,7 @@ html:has(.gw) { scroll-behavior:smooth }
 .gw .fcols { display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1fr;gap:30px }
 .gw .flogo { display:flex;align-items:center;gap:10px;font:400 22px var(--serif);color:#fff }
 .gw .flogo img { width:28px;height:28px;border-radius:50% }
+.gw .flogo .fbox { display:inline-grid;place-items:center;width:26px;height:26px;border:1.5px solid #c9a24a;border-radius:6px;font-family:var(--serif);font-size:14px;line-height:1;color:#f2e6c8;margin-right:0;flex:none }
 .gw .fbrand p { margin-top:16px;font-size:20px;line-height:1.35;color:#fff;max-width:260px;font-family:var(--serif) }
 .gw .fcols h4 { font-size:14px;font-weight:600;color:#fff;margin-bottom:16px }
 .gw .fcols a { display:block;font-size:14px;color:rgba(233,230,223,.7);margin-bottom:11px }
@@ -503,8 +504,9 @@ html:has(.gw) { scroll-behavior:smooth }
   .gw #intoPhone.hd .ip-l { opacity:1!important;transform:none!important }
   .gw #intoPhone.hd .ip-r h2, .gw #intoPhone.hd .ip-r p, .gw #intoPhone.hd .ip-r .ip-btn { opacity:1;transform:none }
 }
+/* No zoom between the phone and the products: on a wide screen the phone section is one screen tall. */
 @media (min-width:981px) {
-  .gw .ip { height:360vh }
+  .gw .ip { height:100vh!important }
 }
 .gw .nav .logo>span:not(.box) { display:flex!important;flex-direction:column;justify-content:center;line-height:1 }
 .gw .nav .logo .word { display:block;line-height:1 }
@@ -1302,6 +1304,33 @@ html:has(.gw) { scroll-behavior:smooth }
 .gw .mt-mb:nth-child(3) { background:rgba(60,140,80,.24) }
 .gw .mt-mb:nth-child(4) { background:rgba(201,164,76,.22) }
 .gw .mt-mb:nth-child(5) { background:rgba(90,90,160,.25) }
+
+/* ---- closing band: the new layout (text box, sub line, gold button), dark underneath so no light line shows at its edge ---- */
+.gw .close2 { position:relative;z-index:3;isolation:isolate;margin-top:0 }
+.gw section.close2 { background:#141210!important;box-shadow:0 3px 0 #141210,0 -1px 0 transparent }
+html:has(.gw), html:has(.gw) body { background-color:#141210!important }
+.gw main:has(>section.close2:last-child) { background-image:linear-gradient(to top,#141210 4px,transparent 4px)!important;background-repeat:no-repeat!important }
+.gw section.close2 .cpx { bottom:-4px }
+.gw .close2 .cpx { top:-14%!important;height:128%!important }
+.gw .close2 .cin { display:block!important;padding:150px 0 120px!important;width:min(1240px,calc(100% - 2*clamp(32px,4.5vw,72px))) }
+.gw .close2 .cbox { max-width:560px }
+.gw .close2 h2 { font-size:clamp(40px,4.6vw,66px)!important;line-height:1.04!important;letter-spacing:-.02em;color:#fff;margin:0 }
+.gw .close2 h2 em { font-style:italic;font-family:var(--serif-italic);color:#f2cf86 }
+.gw .close2 .csub { margin:18px 0 0;font-size:17px;line-height:1.55;color:rgba(255,255,255,.82);max-width:440px }
+.gw .close2 .cgo { display:inline-flex;align-items:center;height:50px;padding:0 28px;margin-top:28px;border-radius:999px;background:#8a6200;color:#fff;font-weight:600;font-size:15px;text-decoration:none;box-shadow:0 10px 26px -10px rgba(0,0,0,.5);transition:background .2s,transform .2s }
+.gw .close2 .cgo:hover { background:#a37600;transform:translateY(-1px) }
+.gw .close2 .cgo::after { content:"→";margin-left:10px }
+.gw .close2::after { background:linear-gradient(90deg,rgba(15,14,12,.86) 0%,rgba(15,14,12,.55) 40%,rgba(15,14,12,.1) 66%,rgba(15,14,12,0) 80%),linear-gradient(180deg,rgba(20,18,16,0) 70%,#141210 100%)!important }
+@media (max-width:760px) {
+  .gw section.close2::before { height:80px!important }
+  .gw .close2 .cin { padding:0 0 8px!important;width:calc(100% - 44px) }
+  .gw .close2 h2 { font-size:clamp(34px,10vw,44px)!important }
+  .gw .close2 .csub { font-size:15px;margin-top:12px }
+  .gw .close2 .cgo { margin-top:20px;height:46px }
+  .gw .close2::after { background:linear-gradient(180deg,rgba(15,14,12,0) 30%,rgba(15,14,12,.6) 52%,rgba(15,14,12,.94) 72%,#141210 100%)!important }
+}
+/* Each moving layer gets its own surface, so scrolling past it doesn't repaint it. */
+.gw #ipPhone, .gw .ip-l, .gw .ip-r, .gw .glass-stage>*, .gw .pr-card, .gw .close2 .cpx { will-change:transform;backface-visibility:hidden }
 
 /* ---- beyond the prototype ---- */
 .gw { min-height: 100svh; color-scheme: light; --focus: #8a6200; }

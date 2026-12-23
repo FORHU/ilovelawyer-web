@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { SocialLinks } from "./social-links";
 import { SUPPORT_EMAIL } from "@/lib/marketing/support";
 import { GATEWAY_LINKS, type GatewayCopy } from "@/lib/marketing/gateway";
@@ -16,7 +15,7 @@ export function GatewayFooter({ copy, country, returnTo }: { copy: GatewayCopy; 
           <div className="fcols">
             <div className="fbrand">
               <span className="flogo">
-                <Image src="/gateway/mark-dark.png" alt="" width={28} height={28} />
+                <span className="fbox" aria-hidden="true">iL</span>
                 ilovelawyer
               </span>
               <p>{footer.tagline}</p>

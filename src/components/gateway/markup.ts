@@ -53,7 +53,7 @@ export const GATEWAY_MAIN = `
   </div>
 </section>
 
-<section class="ip" id="intoPhone" data-z="1" aria-label="Your case, on your phone">
+<section class="ip" id="intoPhone" data-z="0" aria-label="Your case, on your phone">
   <div class="ip-stage">
     <h2 class="ip-l">Stop <br>guessing</h2>
     <div class="ip-r">
@@ -79,15 +79,6 @@ export const GATEWAY_MAIN = `
             <div class="ipv-leg"><span><i style="background:#c48a00"></i>New</span><span><i style="background:#252525"></i>Needs a look</span><span><i style="background:#a6a49e"></i>Saved</span><span><i style="border:1.3px dashed #8a8a85"></i>Still missing</span></div>
           </div>
         </div>
-      </div>
-    </div>
-    <div class="cz" id="cz" aria-hidden="true">
-      <div class="cz-in">
-        <div class="cz-read"><div class="cz-orb"></div><h4>Reading your records</h4><p>Email, chats, photos and documents · <b>42</b> items</p></div>
-        <div class="cz-top"><b>Your records</b><span class="cz-pill">By date ▾</span><span class="cz-pill"><i></i>Needs you</span><span class="cz-ask">Ask about your records…</span><span class="cz-n">46 items</span></div>
-        <div class="cz-field"><i class="cz-d k" data-g="0"></i><i class="cz-d " data-g="0"></i><i class="cz-d n" data-g="0"></i><i class="cz-d " data-g="0"></i><i class="cz-d " data-g="0"></i><i class="cz-d " data-g="0"></i><i class="cz-d k" data-g="0"></i><i class="cz-d " data-g="0"></i><i class="cz-d " data-g="0"></i><i class="cz-d " data-g="0"></i><i class="cz-d " data-g="0"></i><i class="cz-d n" data-g="0"></i><i class="cz-d n" data-g="0"></i><i class="cz-d " data-g="0"></i><i class="cz-d " data-g="1"></i><i class="cz-d " data-g="1"></i><i class="cz-d k" data-g="1"></i><i class="cz-d " data-g="1"></i><i class="cz-d " data-g="1"></i><i class="cz-d " data-g="1"></i><i class="cz-d " data-g="1"></i><i class="cz-d k" data-g="1"></i><i class="cz-d " data-g="1"></i><i class="cz-d " data-g="2"></i><i class="cz-d " data-g="2"></i><i class="cz-d " data-g="2"></i><i class="cz-d k" data-g="2"></i><i class="cz-d n" data-g="2"></i><i class="cz-d " data-g="2"></i><i class="cz-d " data-g="2"></i><i class="cz-d k" data-g="2"></i><i class="cz-d " data-g="2"></i><i class="cz-d " data-g="2"></i><i class="cz-d " data-g="2"></i><i class="cz-d k" data-g="3"></i><i class="cz-d " data-g="3"></i><i class="cz-d " data-g="3"></i><i class="cz-d " data-g="3"></i><i class="cz-d " data-g="3"></i><i class="cz-d n" data-g="3"></i><i class="cz-d n" data-g="3"></i><i class="cz-d k" data-g="3"></i><i class="cz-d n" data-g="3"></i><i class="cz-d n" data-g="3"></i><i class="cz-d k" data-g="3"></i><i class="cz-d k" data-g="3"></i><i class="cz-d m" data-g="4"></i><i class="cz-d m" data-g="4"></i><span class="cz-lb" data-g="0"><b>6 Jan</b> Moving in <i>14</i></span><span class="cz-lb" data-g="1"><b>14 Mar</b> Meter reading <i>9</i></span><span class="cz-lb" data-g="2"><b>12 Apr</b> Notice email <i>11</i></span><span class="cz-lb" data-g="3"><b>10 May</b> Moving out <i>12</i></span><span class="cz-lb miss" data-g="4"><b>Still missing</b> 2</span></div>
-        <div class="cz-cards"><div class="cz-set" data-g="0"><div class="cz-k cz-photo"><span><img src="/gateway/snap-inventory.jpg" alt=""></span><p>Check-in inventory · 6 Jan</p></div><div class="cz-k cz-photo"><span><img src="/gateway/snap-tenancy.jpg" alt=""></span><p>Tenancy agreement · p.4</p></div><div class="cz-k cz-note"><small>In plain words</small><p>The agreement says your deposit is protected in a scheme. The certificate should have come by email in January.</p><em>Tenancy agreement, p.4 ↗</em></div></div><div class="cz-set" data-g="1"><div class="cz-k cz-photo"><span><img src="/gateway/snap-meter.jpg" alt=""></span><p>Meter reading · 14 Mar</p></div><div class="cz-k cz-voice"><i>▶</i><s></s><span>0:32<b>Reading taken with the agent</b></span></div><div class="cz-k cz-note"><small>In plain words</small><p>You and the agent both noted the same reading on 14 March.</p><em>Voice note, 0:12 ↗</em></div></div><div class="cz-set" data-g="2"><div class="cz-k cz-mail"><small><b>Letting agent</b>12 Apr</small><h5>Notice to end your tenancy</h5><p>Please find attached notice. The property should be vacated by 10 May…</p></div><div class="cz-k cz-photo"><span><img src="/gateway/snap-phone-email.jpg" alt=""></span><p>The email on your phone</p></div><div class="cz-k cz-note"><small>In plain words</small><p>The notice gives you four weeks. It was sent on 12 April, so your last day is 10 May.</p><em>Email, 12 Apr ↗</em></div></div><div class="cz-set" data-g="3"><div class="cz-k cz-photo"><span><img src="/gateway/snap-flat.jpg" alt=""></span><p>Moving-out day · 10 May</p></div><div class="cz-k cz-chat"><small>Landlord</small><p class="o">Keys are back with you. When will the deposit be returned?</p><p class="m">We’ll check the flat this week.</p></div><div class="cz-k cz-note"><small>In plain words</small><p>Your photos show the flat empty and clean on 10 May. The check-out was not signed yet.</p><em>12 photos, 10 May ↗</em></div></div><div class="cz-set" data-g="4"><div class="cz-k cz-miss"><small>Still missing</small><h5>Signed check-in inventory</h5><p>You have the inventory photo but not the signed copy. Ask the letting agent for it.</p></div><div class="cz-k cz-miss"><small>Still missing</small><h5>Deposit protection certificate</h5><p>Usually sent by email in January. Search your inbox for “deposit”.</p></div></div></div>
-        <div class="cz-leg"><span><i style="background:#c48a00"></i>New</span><span><i style="background:#252525"></i>Needs a look</span><span><i style="background:#a6a49e"></i>Saved</span><span><i style="border:1.3px dashed #8a8a85"></i>Still missing</span></div>
       </div>
     </div>
   </div>
@@ -223,8 +214,11 @@ export const GATEWAY_MAIN = `
 
 <section class="close2" style="--img:url(/gateway/closing-hero.jpg)">
   <div class="wrap cin">
-    <h2>Make it clear. Handle it yourself.</h2>
-    <a class="obtn" href="/go/people" data-start>Get started</a>
+    <div class="cbox">
+      <h2>Make it clear.<br><em>Handle it yourself.</em></h2>
+      <p class="csub">Gather your records, see what they mean, and decide your next step.</p>
+      <a class="cgo" href="/go/people" data-start>Get started</a>
+    </div>
   </div>
 </section>
 `;

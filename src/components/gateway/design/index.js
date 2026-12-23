@@ -3,7 +3,7 @@ import { startHero } from "./hero";
 import { startIntoPhone } from "./into-phone";
 import { startProducts } from "./products";
 import { startOffscreenPause } from "./offscreen";
-import { startStepper } from "./stepper";
+import { startGlide } from "./glide";
 import { startTerminal } from "./terminal";
 
 /** Starts the page's scroll, typing and mini-app effects inside `root` (the .gw element). `t`
@@ -14,7 +14,7 @@ export function startDesign(root, t) {
   startIntoPhone(rt);
   startProducts(rt);
   startTerminal(rt);
-  startStepper(rt);
+  startGlide(rt);
   startOffscreenPause(rt);
   return () => rt.stop();
 }
